@@ -328,7 +328,7 @@ options:
                         - One option is to just to 'ignore' (remove) it and to leave in the
                         resulting compile_commands.json *only* commands directly related to
                         the project.
-                        - The default option 'combine-with-overridden' produces a single
+                        - Option 'combine-with-overridden' produces a single
                         compile_commands.json containing main project's files as well as
                         dependencies that are stored *outside* of their expected location at
                         '$(bazel info output_base)/external/<repo>' (this typically happens
@@ -343,8 +343,8 @@ options:
                         individual compile_commands.json in each external dependency's
                         directory and is useful when you're going to open the dependency
                         directory in a parallel IDE for a close inspection.
-                        - The 'combine-all' option just writes all compilation commands (for
-                        the main project and its dependencies) into a single file.
+                        - The 'combine-all' (default) option just writes all compilation
+                        commands (for the main project and its dependencies) into a single file.
                         See '--dest_dir' argument for a default location and/or override for
                         the main project's compile_commands.json file.
                         NOTE that since currently yacce doesn't properly process compiler

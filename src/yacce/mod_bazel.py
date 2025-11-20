@@ -98,12 +98,12 @@ def _getArgs(
     parser.add_argument(
         "--external",
         choices=["ignore", "combine-with-overridden", "to-files", "to-external", "combine-all"],
-        default="combine-with-overridden",
+        default="combine-all",
         help="Determines what to do when a compilation of a project's dependency source file (from 'external/' "
         "subdirectory) is found.\n"
         "- One option is to just to 'ignore' (remove) it and to leave in the resulting "
         "compile_commands.json *only* commands directly related to the project.\n"
-        "- The default option 'combine-with-overridden' produces a single compile_commands.json containing "
+        "- Option 'combine-with-overridden' produces a single compile_commands.json containing "
         "main project's files as well as dependencies that are stored *outside* of their "
         "expected location at '$(bazel info output_base)/external/<repo>' (this typically happens when you "
         "override a dependency repo location for Bazel when you work on the project and its dependency simultaneously).\n"
@@ -113,14 +113,15 @@ def _getArgs(
         "- Option 'to-external' differs from 'to-files' only in the location and naming of the resulting files. "
         "'to-external' produces an individual compile_commands.json in each external dependency's "
         "directory and is useful when you're going to open the dependency directory in a parallel IDE for a close inspection.\n"
-        "- The 'combine-all' option just writes all compilation commands (for the main project and its "
-        "dependencies) into a single file.\n"
+        "- 'combine-all' option just writes all compilation commands (for the main project and its "
+        "dependencies) into a single file. This is the default option as it gives the most visibility into project internals.\n"
         "See '--dest_dir' argument for a default location and/or override for the main project's compile_commands.json file.\n"
         "NOTE that since currently yacce doesn't properly process compiler invocations that aren't related "
         "to compiling C or C++ sources (such as linking only, or compiling ASM files), if '--other_commands' "
         "flag is specified, a compound other_commands.json (containing all other invocations of a "
         "compiler for the main project and its externals) will be saved nearby the main compile_commands.json "
-        "irrespective of a value of this flag.",
+        "irrespective of a value of this flag.\n" \
+        "Default: %(default)s",
     )
 
     parser.add_argument(
@@ -680,12 +681,7 @@ class BazelParser(BaseParser):
                     )
 
         else:
-            if "combine-with-overridden" != external:
-                self.Con.warning(
-                    "Unrecognized --external=",
-                    external,
-                    "value. Assuming default 'combine-with-overridden'",
-                )
+            assert "combine-with-overridden" == external
             take_repos = {}
             output_base = os.path.realpath(os.path.join(self._cwd, "../.."))
             for repo in sorted(self._ext_ccs.keys()):
