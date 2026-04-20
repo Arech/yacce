@@ -120,7 +120,7 @@ def _getArgs(
         "to compiling C or C++ sources (such as linking only, or compiling ASM files), if '--other_commands' "
         "flag is specified, a compound other_commands.json (containing all other invocations of a "
         "compiler for the main project and its externals) will be saved nearby the main compile_commands.json "
-        "irrespective of a value of this flag.\n" \
+        "irrespective of a value of this flag.\n"
         "Default: %(default)s",
     )
 
@@ -132,6 +132,18 @@ def _getArgs(
         "To set the workspace directory see '--bazel_workspace' argument.\n"
         "Default: %(default)s",
         metavar="command_or_filepath",
+    )
+
+    parser.add_argument(
+        "--bazel_startup_args",
+        default=[],
+        nargs="*",
+        help="Bazel startup arguments to pass to the bazel command.\n"
+        "Use it to pass arguments such as '--bazelrc=' or similar. Due to the way how arguments are "
+        "tokenized, prefer to use a single token form of an argument, e.g. '--bazelrc=file_path' "
+        "instead of '--bazelrc file_path'.\n"
+        "Default: %(default)s",
+        metavar="list_of_strings",
     )
 
     parser.add_argument(
@@ -459,7 +471,9 @@ class BazelParser(BaseParser):
                                 True,
                                 "external",
                                 repo,
-                                lambda: f"External repo '{repo}' referenced by source file {src} in log line#{line_num} not found.",
+                                lambda: (
+                                    f"External repo '{repo}' referenced by source file {src} in log line#{line_num} not found."
+                                ),
                                 escape=False,
                             )
                             assert repo_path is not None
@@ -733,6 +747,7 @@ class BazelWrap:
         assert args.bazel_command and args.bazel_workspace
         assert hasattr(args, "from_log") and hasattr(args, "build_cwd")
         self._bazel: str = args.bazel_command
+        self._bazel_startup_args: list[str] = args.bazel_startup_args or []
 
         args.log_file = os.path.realpath(os.path.expanduser(args.log_file))
 
@@ -814,10 +829,20 @@ class BazelWrap:
         self._execution_root = args.cwd
 
     def _queryBazelThrow(self, *args) -> str:
-        self.Con.debug("Querying '", self._bazel, "' with args:", args)
+        self.Con.debug(
+            "Querying '",
+            self._bazel,
+            "' with args:",
+            args,
+            "(startup args:",
+            self._bazel_startup_args,
+            ")",
+        )
+        startup_args = [] if len(args) == 1 and args[0] == "--version" else self._bazel_startup_args
         r = (
-            subprocess.run(
-                [self._bazel, *args],
+            subprocess
+            .run(
+                [self._bazel, *startup_args, *args],
                 cwd=self._bazel_workspace,
                 check=True,
                 stdout=subprocess.PIPE,
